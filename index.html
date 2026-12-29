@@ -1,0 +1,32 @@
+<!DOCTYPE html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#0c5350"><title>Livro 2027</title><link rel="manifest" href="manifest.json"><link rel="icon" href="i192.png"><style>
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;min-height:100vh;background:#0c5350;color:#fff;font:17px/1.5 system-ui,sans-serif;display:grid;place-items:center;padding:24px}
+main{width:100%;max-width:360px}img{width:84px;border-radius:22px;display:block;margin:0 0 18px -6px}h1{font:600 36px/1.1 Georgia,serif;margin:0 0 10px}p{margin:0 0 16px}form,section{display:grid;gap:12px}label{display:grid;gap:5px}
+input{font:inherit;min-height:50px;border:0;border-radius:12px;padding:10px 14px;width:100%;color:#14292a;background:#fff}button{font:inherit;font-weight:600;min-height:50px;border-radius:12px;border:0;background:#f6bba4;color:#14292a;cursor:pointer}button.o{background:none;color:#fff;border:1px solid #ffffff80}button:disabled{opacity:.6}#e{color:#ffd9ca;min-height:1.5em;margin:14px 0 0}:focus-visible{outline:3px solid #fff;outline-offset:2px}
+</style></head><body><main><img src="i192.png" alt=""><h1>Livro 2027</h1>
+<form id="criar" hidden><p>Cria uma palavra-passe só tua, com pelo menos 8 caracteres. Vais usá-la sempre que abrires o livro.</p><label>Palavra-passe<input id="a" type="password" autocomplete="new-password" minlength="8" required></label><label>Repete a palavra-passe<input id="b" type="password" autocomplete="new-password" required></label><button>Guardar</button></form>
+<section id="inst" hidden><p>Palavra-passe criada. Agora põe o livro no telemóvel.</p><button id="i1">Instalar no telemóvel</button><p id="man">No menu do Chrome (os três pontinhos), toca em «Adicionar ao ecrã principal» e depois em «Instalar».</p><button class="o" id="seg">Abrir o livro</button></section>
+<form id="entrar" hidden><label>Palavra-passe<input id="c" type="password" autocomplete="current-password" required></label><button>Abrir</button><button type="button" class="o" id="i2" hidden>Instalar no telemóvel</button><button type="button" class="o" id="nova" hidden>Esqueci-me: criar outra</button></form>
+<form id="colar" hidden><p>Este livro é privado. Cola aqui o link completo que recebeste.</p><label>Link<input id="l" autocomplete="off" required></label><button>Continuar</button></form>
+<p id="e" role="alert"></p></main><script>{
+const $=i=>document.getElementById(i),S=localStorage,b=u=>{let s='';for(const x of new Uint8Array(u))s+=String.fromCharCode(x);return btoa(s)},u=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),E=new TextEncoder,D=new TextDecoder,G=(iv,ad)=>({name:'AES-GCM',iv,additionalData:E.encode(ad)}),R=n=>crypto.getRandomValues(new Uint8Array(n)),A=crypto.subtle;
+let raw=null,ask=null;const show=n=>{['criar','inst','entrar','colar'].forEach(x=>$(x).hidden=x!=n);$('e').textContent='';const i=$(n).querySelector('input');if(i)i.focus()},err=t=>$('e').textContent=t;
+const imp=k=>A.importKey('raw',k,'AES-GCM',false,['encrypt','decrypt']);
+const enc=async(k,ad,d)=>{const iv=R(12),c=new Uint8Array(await A.encrypt(G(iv,ad),k,d)),o=new Uint8Array(12+c.length);o.set(iv);o.set(c,12);return b(o)},dec=(k,ad,s)=>{const x=u(s);return A.decrypt(G(x.slice(0,12),ad),k,x.slice(12))};
+const der=async(p,s)=>A.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:s,iterations:600000},await A.importKey('raw',E.encode(p),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+const get=s=>{const m=/#k=([\w-]{43})/.exec(s);return m?u(m[1].replace(/-/g,'+').replace(/_/g,'/')+'='):null};
+const book=async k=>{const r=await Promise.all(['l1.txt','l2.txt'].map(f=>fetch(f)));if(r.some(x=>!x.ok))throw Error('net');return dec(k,'livro',(await Promise.all(r.map(x=>x.text()))).join(''))};
+async function abrir(){const k=await imp(raw),z=await book(k),h=await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+let d={};const o=S.getItem('livro-dados');if(o)d=JSON.parse(D.decode(await dec(k,'dados',o)));
+window.Cofre={dados:d,guardar:async n=>S.setItem('livro-dados',await enc(k,'dados',E.encode(JSON.stringify(n))))};raw=null;document.open();document.write(h);document.close()}
+const go=(f,fn)=>f.onsubmit=async e=>{e.preventDefault();const t=f.querySelector('button');t.disabled=true;err('');try{await fn()}catch(x){err(x.message=='net'||x instanceof TypeError?'Sem ligação. Tenta outra vez.':'Não consegui abrir. ('+(x.name||x)+')')}t.disabled=false};
+go($('criar'),async()=>{if($('a').value.length<8)return err('Usa pelo menos 8 caracteres.');if($('a').value!=$('b').value)return err('As duas palavras-passe não são iguais.');try{await book(await imp(raw))}catch(x){if(x.name=='OperationError')return err('Este link não está completo. Abre-o outra vez a partir da conversa.');throw x}
+const s=R(16);S.setItem('livro-chave',JSON.stringify({s:b(s),c:await enc(await der($('a').value,s),'chave',raw)}));if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();if(matchMedia('(display-mode:standalone)').matches)return abrir();show('inst')});
+go($('entrar'),async()=>{const o=JSON.parse(S.getItem('livro-chave'));let r;try{r=await dec(await der($('c').value,u(o.s)),'chave',o.c)}catch(x){return err('Palavra-passe errada.')}raw=new Uint8Array(r);await abrir()});
+go($('colar'),async()=>{raw=get($('l').value);if(!raw)return err('O link não está completo. Copia-o todo.');show('criar')});
+$('seg').onclick=()=>abrir().catch(()=>err('Sem ligação. Tenta outra vez.'));$('nova').onclick=()=>show('criar');
+const bt=()=>{$('i1').hidden=$('i2').hidden=!ask;$('man').hidden=!!ask};bt();
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;if($('i1'))bt()});$('i1').onclick=$('i2').onclick=async()=>{const a=ask;ask=null;bt();await a.prompt()};
+addEventListener('appinstalled',()=>{if($('e'))err('Instalado. Já podes abrir pelo ícone.')});
+raw=get(location.hash);if(raw)history.replaceState(null,'',location.pathname);const has=S.getItem('livro-chave');$('nova').hidden=!(raw&&has);show(has?'entrar':raw?'criar':'colar');
+if(navigator.serviceWorker)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}</script></body></html>
